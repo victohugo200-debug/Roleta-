@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎁 Roleta Premiada do Victor</title>
+    <!-- Carregamento do Supabase com tratamento de erro -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --accent-color: #10b981;
+            --secondary-color: #3b82f6;
+            --text-white: #f8fafc;
+            --card-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--primary-bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-white);
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .admin-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(59, 130, 246, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            color: var(--secondary-color);
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s ease;
+            z-index: 50;
+        }
+
+        .admin-btn:hover {
+            background: rgba(59, 130, 246, 0.5);
+        }
+
+        #login-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-box h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: var(--accent-color);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-group label {
+            text-align: left;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            padding: 14px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-white);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-validate {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-validate:hover:not(:disabled) {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        .btn-validate:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        #wheel-screen {
+            display: none;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 0 auto;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            z-index: 10;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+        }
+
+        .pointer::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 35px solid #ef4444;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        .btn-spin {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+
+        .btn-spin:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: #1e293b;
+            padding: 40px 30px;
+            border-radius: 24px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            font-size: 2rem;
+        }
+
+        .modal-content p {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .code-box {
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            word-break: break-all;
+        }
+
+        .code-label {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-copy {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .btn-copy:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-whatsapp {
+            display: inline-block;
+            background: #25d366;
+            color: white;
+            text-decoration: none;
+            padding: 14px 25px;
+            border-radius: 12px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn-whatsapp:hover {
+            filter: brightness(1.1);
+        }
+
+        .already-played {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 12px;
+            display: none;
+        }
+
+        #admin-login-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 150;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .admin-login-content {
+            background: #1e293b;
+            padding: 40px 30px;
+            border-radius: 24px;
+            max-width: 400px;
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .admin-login-content h2 {
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .admin-login-input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-white);
+            font-size: 1rem;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .admin-login-input:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.2);
+        }
+
+        .admin-login-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .admin-login-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-login-confirm {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-login-confirm:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-login-cancel {
+            background: #64748b;
+            color: white;
+        }
+
+        #admin-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 150;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .admin-modal-content {
+            background: #1e293b;
+            padding: 40px 30px;
+            border-radius: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .admin-modal-content h2 {
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .admin-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .admin-input-group input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-white);
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+
+        .admin-input-group button {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .admin-input-group button:hover {
+            filter: brightness(1.1);
+        }
+
+        .validation-result {
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px solid var(--accent-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .validation-result.error {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .validation-result h3 {
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .close-admin {
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease;
+            z-index: 200;
+        }
+
+        .toast.error {
+            background: #ef4444;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .db-status {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.3);
+            z-index: 50;
+        }
+
+        @media (max-width: 380px) {
+            .wheel-container {
+                width: 280px;
+                height: 280px;
+            }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="admin-btn" onclick="openAdminLogin()">🔐 Admin</button>
+    <div id="db-status" class="db-status">Modo: Local</div>
+
+    <div class="container">
+        <h1>🎁 Roleta Premiada do Victor</h1>
+        
+        <div id="login-screen">
+            <div class="login-box">
+                <h2>Insira seu Código de Acesso</h2>
+                <div class="input-group">
+                    <label for="access-code">Código:</label>
+                    <input 
+                        type="text" 
+                        id="access-code" 
+                        placeholder="Digite o código" 
+                        autocomplete="off"
+                        maxlength="20"
+                    >
+                </div>
+                <button class="btn-validate" id="btn-validate" onclick="validateCode()">Validar</button>
+            </div>
+        </div>
+
+        <div id="wheel-screen">
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <canvas id="wheel" width="500" height="500"></canvas>
+            </div>
+
+            <button id="spin-button" class="btn-spin">GIRAR</button>
+
+            <div id="played-message" class="already-played">
+                ⚠️ Você já utilizou sua chance única!
+            </div>
+        </div>
+    </div>
+
+    <div id="result-modal">
+        <div class="modal-content">
+            <div style="font-size: 4rem; margin-bottom: 10px;">🎉</div>
+            <h2>Parabéns!</h2>
+            <p>Você ganhou:</p>
+            <p style="font-size: 1.4rem; color: var(--accent-color); font-weight: bold;" id="prize-name"></p>
+            
+            <div class="code-box">
+                <div class="code-label">Código de Resgate</div>
+                <div id="rescue-code"></div>
+            </div>
+
+            <button id="copy-code-btn" class="btn-copy">📋 Copiar Código</button>
+
+            <p style="font-size: 0.9rem; color: #cbd5e1; margin-bottom: 20px;">
+                Compartilhe este código ao resgatar no WhatsApp
+            </p>
+
+            <a id="whatsapp-link" href="#" target="_blank" class="btn-whatsapp">Resgatar no WhatsApp</a>
+        </div>
+    </div>
+
+    <div id="admin-login-modal">
+        <div class="admin-login-content">
+            <h2>🔐 Acesso Restrito</h2>
+            <p style="color: #cbd5e1; margin-bottom: 20px;">Digite sua senha de administrador:</p>
+            <input 
+                type="password" 
+                id="admin-password-input" 
+                class="admin-login-input" 
+                placeholder="Senha" 
+                autocomplete="off"
+            >
+            <div class="admin-login-buttons">
+                <button class="btn-login-confirm" onclick="confirmAdminPassword()">Entrar</button>
+                <button class="btn-login-cancel" onclick="closeAdminLogin()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-modal">
+        <div class="admin-modal-content">
+            <h2>🔐 Painel de Validação</h2>
+            <p style="margin-bottom: 20px; color: #cbd5e1;">Cole o código de resgate que o cliente enviou para validar o prêmio:</p>
+            
+            <div class="admin-input-group">
+                <input 
+                    type="text" 
+                    id="admin-code-input" 
+                    placeholder="Cole o código de resgate aqui" 
+                    autocomplete="off"
+                >
+                <button onclick="validateRescueCode()">Validar</button>
+            </div>
+
+            <div class="validation-result" id="validation-result">
+                <h3 id="result-title">Resultado</h3>
+                <p id="result-message"></p>
+            </div>
+
+            <button class="close-admin" onclick="closeAdminPanel()">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== CONFIGURAÇÃO SUPABASE =====
+        const SUPABASE_URL = "https://seu-projeto.supabase.co"; 
+        const SUPABASE_KEY = "sua-chave-publica-aqui"; 
+
+        let supabase = null;
+        let dbConnected = false;
+
+        // Inicializar Supabase com segurança total
+        async function initSupabase() {
+            const statusEl = document.getElementById('db-status');
+            if (typeof window.supabase !== 'undefined' && !SUPABASE_URL.includes("seu-projeto") && !SUPABASE_KEY.includes("sua-chave")) {
+                try {
+                    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                    dbConnected = true;
+                    statusEl.innerText = "Modo: Global (Supabase)";
+                    statusEl.style.color = "#10b981";
+                    console.log("✓ Supabase conectado!");
+                } catch (error) {
+                    console.error("Erro Supabase:", error);
+                    dbConnected = false;
+                    statusEl.innerText = "Modo: Local (Erro DB)";
+                }
+            } else {
+                dbConnected = false;
+                statusEl.innerText = "Modo: Local";
+            }
+        }
+
+        // ===== CONFIGURAÇÕES =====
+        const WHATSAPP_NUMBER = "5512992381308";
+        const SECRET_KEY = "VICTOR_ROLETA_2024_SEGURA";
+        const ADMIN_PASSWORD = "VICTOR2024";
+        
+        const VALID_ACCESS_CODES = [
+            "D8ARUOXR", "BO71Z5SL", "NCY52D80", "QGFPQ9B3", "PD679784",
+            "J1M99FCJ", "NLA051RC", "QJXMX3HW", "NXEAISBX", "GTXODGWB",
+            "SVXA2XRB", "SKO5SGVE", "FHDDF4J7", "CSZXA608", "ZR4SCYRV",
+            "2GIB49VL", "MLV2ASTV", "TZSLCY16", "0G4S6DHC", "EU807949",
+            "3W64V6VB", "HKBZ8MWS", "K3LMCC1C", "IB8R93D3", "QKB1CN3G",
+            "DGQL9OZT", "XLHNO7SZ", "13GBF2CZ", "9BK8YWBM", "MK4T8L4D",
+            "MCONO5WC", "IMXRIMCS", "5KECBGOP", "1YPXXW4I", "4IKMTU31",
+            "UED0AMM7", "YFTFJ6QD", "FHM60TFJ", "8ZMV6NR6", "6MH21OEP",
+            "XIYABJ37", "L04KZRYD", "0R009G1K", "XKMAVMEN", "2PJL0RGX",
+            "24LVDDN4", "7B2CFSIK", "HPCSXX5W", "FB766NAL", "OU3UBMOC"
+        ];
+
+        const PRIZES = [
+            { label: "5% OFF", id: "OFF5", weight: 40 },
+            { label: "10% OFF", id: "OFF10", weight: 20 },
+            { label: "Brinde", id: "BRINDE", weight: 20 },
+            { label: "Frete Grátis", id: "FRETE", weight: 5 },
+            { label: "Tente Novamente", id: "RETRY", weight: 10 },
+            { label: "+1 Chance", id: "PLUS1", weight: 5 }
+        ];
+
+        // ===== ELEMENTOS DO DOM =====
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spin-button');
+        const resultModal = document.getElementById('result-modal');
+        const prizeText = document.getElementById('prize-name');
+        const rescueCodeText = document.getElementById('rescue-code');
+        const whatsappLink = document.getElementById('whatsapp-link');
+        const playedMsg = document.getElementById('played-message');
+        const copyCodeBtn = document.getElementById('copy-code-btn');
+        const loginScreen = document.getElementById('login-screen');
+        const wheelScreen = document.getElementById('wheel-screen');
+        const accessCodeInput = document.getElementById('access-code');
+        const adminLoginModal = document.getElementById('admin-login-modal');
+        const adminModal = document.getElementById('admin-modal');
+        const adminCodeInput = document.getElementById('admin-code-input');
+        const validationResult = document.getElementById('validation-result');
+        const adminPasswordInput = document.getElementById('admin-password-input');
+        const btnValidate = document.getElementById('btn-validate');
+
+        let currentRotation = 0;
+        const totalPrizes = PRIZES.length;
+        const arcSize = (2 * Math.PI) / totalPrizes;
+        let currentAccessCode = null;
+        let adminAuthenticated = false;
+
+        // ===== FUNÇÕES DE HASH =====
+        function simpleHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return Math.abs(hash);
+        }
+
+        function generateRescueCode(prizeId, accessCode) {
+            const timestamp = Date.now().toString(36).toUpperCase();
+            const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+            const signature = simpleHash(prizeId + SECRET_KEY + accessCode).toString(36).toUpperCase().substring(0, 6);
+            return `${prizeId}-${timestamp}-${random}-${signature}`;
+        }
+
+        function validateRescueCodeFormat(code) {
+            const parts = code.split('-');
+            if (parts.length !== 4) return null;
+            const [prizeId, timestamp, random, signature] = parts;
+            const prize = PRIZES.find(p => p.id === prizeId);
+            if (!prize) return null;
+            return { prizeId: prizeId, prizeName: prize.label, isValid: true };
+        }
+
+        // ===== VALIDAR CÓDIGO DE ACESSO =====
+        async function validateCode() {
+            const code = accessCodeInput.value.trim().toUpperCase();
+            if (!code) { showToast('Insira um código!', true); return; }
+            if (!VALID_ACCESS_CODES.includes(code)) {
+                showToast('Código inválido!', true);
+                accessCodeInput.value = '';
+                return;
+            }
+
+            btnValidate.disabled = true;
+            btnValidate.innerText = "Validando...";
+
+            try {
+                let alreadyUsed = false;
+                if (dbConnected) {
+                    const { data, error } = await supabase.from('codigos_acesso').select('usado').eq('codigo', code).single();
+                    if (!error && data) alreadyUsed = data.usado;
+                } else {
+                    alreadyUsed = !!localStorage.getItem(`roleta_victor_used_${code}`);
+                }
+
+                if (alreadyUsed) {
+                    showToast('Este código já foi utilizado!', true);
+                    accessCodeInput.value = '';
+                    btnValidate.disabled = false;
+                    btnValidate.innerText = "Validar";
+                    return;
+                }
+
+                currentAccessCode = code;
+                loginScreen.style.display = 'none';
+                wheelScreen.style.display = 'flex';
+                drawWheel();
+                checkPlayed();
+            } catch (e) {
+                console.error(e);
+                showToast('Erro ao validar. Tente novamente.', true);
+            } finally {
+                btnValidate.disabled = false;
+                btnValidate.innerText = "Validar";
+            }
+        }
+
+        accessCodeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !btnValidate.disabled) validateCode();
+        });
+
+        // ===== DESENHAR ROLETA =====
+        function drawWheel() {
+            if (!canvas || !ctx) return;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            PRIZES.forEach((prize, i) => {
+                const angle = i * arcSize;
+                ctx.beginPath();
+                ctx.fillStyle = i % 2 === 0 ? "#1e293b" : "#3b82f6";
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+                ctx.lineTo(centerX, centerY);
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255,255,255,0.1)";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(angle + arcSize / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 20px Arial";
+                ctx.fillText(prize.label, radius - 40, 10);
+                ctx.restore();
+            });
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 40, 0, 2 * Math.PI);
+            ctx.fillStyle = "#10b981";
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+        }
+
+        function getRandomPrizeIndex() {
+            const totalWeight = PRIZES.reduce((sum, p) => sum + p.weight, 0);
+            let random = Math.random() * totalWeight;
+            for (let i = 0; i < PRIZES.length; i++) {
+                if (random < PRIZES[i].weight) return i;
+                random -= PRIZES[i].weight;
+            }
+            return 0;
+        }
+
+        async function spin() {
+            if (spinBtn.disabled) return;
+            spinBtn.disabled = true;
+            
+            const prizeIndex = getRandomPrizeIndex();
+            const prize = PRIZES[prizeIndex];
+            const rescueCode = generateRescueCode(prize.id, currentAccessCode);
+            
+            const degreesPerSlice = 360 / totalPrizes;
+            const extraSpins = 5 + Math.floor(Math.random() * 5);
+            const stopAngle = (extraSpins * 360) + (360 - (prizeIndex * degreesPerSlice)) - (degreesPerSlice / 2) - 90;
+            
+            currentRotation += stopAngle;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            // Marcar como usado
+            try {
+                if (dbConnected) {
+                    await supabase.from('codigos_acesso').update({ 
+                        usado: true, 
+                        data_uso: new Date().toISOString(),
+                        premio: prize.label,
+                        codigo_resgate: rescueCode
+                    }).eq('codigo', currentAccessCode);
+                } else {
+                    localStorage.setItem(`roleta_victor_used_${currentAccessCode}`, JSON.stringify({
+                        timestamp: new Date().toISOString(),
+                        prize: prize.label,
+                        rescueCode: rescueCode
+                    }));
+                }
+            } catch (e) { console.error(e); }
+
+            setTimeout(() => {
+                showResult(prize.label, rescueCode);
+                spinBtn.disabled = false;
+            }, 4100);
+        }
+
+        function showResult(label, rescueCode) {
+            prizeText.innerText = label;
+            rescueCodeText.innerText = rescueCode;
+            const message = encodeURIComponent(`Ganhei na roleta: ${label}\n\nCódigo de Resgate: ${rescueCode}`);
+            whatsappLink.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+            resultModal.style.display = 'flex';
+        }
+
+        copyCodeBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(rescueCodeText.innerText).then(() => {
+                showToast('✓ Código copiado!');
+            });
+        });
+
+        // ===== ADMIN =====
+        function openAdminLogin() { adminLoginModal.style.display = 'flex'; adminPasswordInput.focus(); }
+        function closeAdminLogin() { adminLoginModal.style.display = 'none'; }
+        function confirmAdminPassword() {
+            if (adminPasswordInput.value === ADMIN_PASSWORD) {
+                adminAuthenticated = true;
+                closeAdminLogin();
+                openAdminPanel();
+            } else {
+                showToast('Senha incorreta!', true);
+            }
+        }
+
+        function openAdminPanel() {
+            if (!adminAuthenticated) { openAdminLogin(); return; }
+            adminModal.style.display = 'flex';
+            validationResult.style.display = 'none';
+            adminCodeInput.value = '';
+            adminCodeInput.focus();
+        }
+
+        function closeAdminPanel() { adminModal.style.display = 'none'; adminAuthenticated = false; }
+
+        function validateRescueCode() {
+            const code = adminCodeInput.value.trim().toUpperCase();
+            const result = validateRescueCodeFormat(code);
+            validationResult.style.display = 'block';
+            if (!result) {
+                validationResult.className = 'validation-result error';
+                document.getElementById('result-title').innerText = '❌ Inválido';
+                document.getElementById('result-message').innerText = 'Código falso ou incorreto.';
+            } else {
+                validationResult.className = 'validation-result';
+                document.getElementById('result-title').innerText = '✓ Válido';
+                document.getElementById('result-message').innerText = `Prêmio: ${result.prizeName}`;
+            }
+        }
+
+        async function checkPlayed() {
+            let used = false;
+            if (dbConnected) {
+                const { data } = await supabase.from('codigos_acesso').select('usado').eq('codigo', currentAccessCode).single();
+                if (data) used = data.usado;
+            } else {
+                used = !!localStorage.getItem(`roleta_victor_used_${currentAccessCode}`);
+            }
+            if (used) {
+                spinBtn.disabled = true;
+                spinBtn.innerText = "JÁ UTILIZADO";
+                playedMsg.style.display = 'block';
+            }
+        }
+
+        function showToast(msg, err = false) {
+            const t = document.createElement('div');
+            t.className = 'toast' + (err ? ' error' : '');
+            t.innerText = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        window.addEventListener('load', () => {
+            initSupabase().finally(() => {
+                drawWheel();
+            });
+        });
+
+        spinBtn.addEventListener('click', spin);
+    </script>
+</body>
+</html>
